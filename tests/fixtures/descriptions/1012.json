@@ -1,0 +1,7 @@
+{
+  "job_id": "1012",
+  "source_url": "https://cobalt.example.test/analytics-eng",
+  "fetched_at": "fixture",
+  "text": "We are looking for an engineer to join our team, working mainly on dimensional modelling and reporting. Day to day you will design, build and maintain production services using SQL, dbt, BigQuery, Python. You will collaborate with product and design, review code, write automated tests, and own features end to end from specification through monitoring in production. We value clear communication, curiosity about how systems behave under load, and a habit of measuring before optimizing. Hybrid work arrangement; team of about twelve engineers. Requisition reference 1012.",
+  "synthetic": true
+}

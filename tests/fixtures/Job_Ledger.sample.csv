@@ -1,0 +1,37 @@
+﻿Job ID,Company,Title,Location,URL,Date found,Resume file,Status
+,,Base resume (first version),,,2026-10-28,Sample_Resume.pdf,n/a
+1001,Northwind Analytics,Backend Engineer (Python),Tel Aviv,https://jobs.example-northwind.test/1001,2026-10-29,Sample_Resume_Northwind.pdf,APPLIED
+1002,Contoso Cloud,Junior Software Engineer,Herzliya,https://careers.example-contoso.test/junior-se,2026-10-29,Sample_Resume_Contoso.pdf,You apply
+1003,Blue Harbor Robotics,Machine Learning Engineer,Haifa,https://blueharbor.example.test/ml-eng,2026-10-30,Sample_Resume_Blue.pdf,handled
+1004,Lumen Health,Full Stack Developer,Ramat Gan,https://lumenhealth.example.test/fullstack,2026-10-30,Sample_Resume_Lumen.pdf,SUBMITTED
+1005,Orbit Fintech,Data Engineer,Tel Aviv-Yafo,https://orbitfin.example.test/data-eng,2026-10-31,Sample_Resume_Orbit.pdf,handled
+1006,Kestrel Security,SOC Analyst (Tier 2),Petah Tikva,https://kestrel.example.test/soc-tier2,2026-10-31,Sample_Resume_Kestrel.pdf,handled
+1007,Pine Labs Israel,Software Engineer - Backend,Herzliya,https://pinelabs.example.test/be-se,2026-11-01,Sample_Resume_Pine.pdf,You apply (GPA 85+)
+1008,Mosaic Mobile,Android Developer,Tel Aviv,https://mosaic.example.test/android,2026-11-01,Sample_Resume_Mosaic.pdf,Rejected
+1009,Sunrise Edge,Embedded Software Engineer,Netanya,https://sunrise.example.test/embedded,2026-11-02,Sample_Resume_Sunrise.pdf,handled
+1010,Helix Quantum,Algorithm Developer,Jerusalem,https://helix.example.test/algo-dev,2026-11-02,Sample_Resume_Helix.pdf,APPLIED
+1011,Atlas Retail Tech,Frontend Engineer,Ramat Gan,https://atlas.example.test/frontend,2026-11-03,Sample_Resume_Atlas.pdf,handled
+1012,Cobalt Data,Analytics Engineer,Tel Aviv,https://cobalt.example.test/analytics-eng,2026-11-03,Sample_Resume_Cobalt.pdf,closed
+1013,Ember Devtools,Platform Engineer,Tel Aviv,https://ember.example.test/platform,2026-11-04,Sample_Resume_Ember.pdf,handled
+1014,Granite Systems,C# .NET Developer,Haifa,https://granite.example.test/dotnet,2026-11-04,Sample_Resume_Granite.pdf,handled
+1015,Meridian NLP,NLP Research Engineer,Herzliya,https://meridian.example.test/nlp,2026-11-05,Sample_Resume_Meridian.pdf,Duplicate
+1016,Silverline Networks,Network Software Engineer,Petah Tikva,https://silverline.example.test/netsw,2026-11-05,Sample_Resume_Silverline.pdf,handled
+1017,Quill Edu,Software Engineer (Full Stack),Beer Sheva,https://quill.example.test/fullstack-se,2026-11-06,Sample_Resume_Quill.pdf,You apply (long shot)
+1018,Vantage Automotive,Computer Vision Engineer,Netanya,https://vantage.example.test/cv-eng,2026-11-06,Sample_Resume_Vantage.pdf,APPLIED (confirmed by Tal 2026-11-07)
+1019,Nimbus Storage,Software Engineer - Storage,Tel Aviv,https://nimbus.example.test/storage-se,2026-11-07,Sample_Resume_Nimbus.pdf,handled
+1020,Riverbend Labs,Junior Backend Developer,Rishon LeZion,https://riverbend.example.test/jr-backend,2026-11-07,Sample_Resume_Riverbend.pdf,handled
+1021,Arcadia Games,Gameplay Programmer,Tel Aviv,https://arcadia.example.test/gameplay,2026-11-08,Sample_Resume_Arcadia.pdf,Duplicate
+1022,Polaris AI,AI Solutions Engineer,Tel Aviv,https://polaris.example.test/ai-solutions,2026-11-08,Sample_Resume_Polaris.pdf,You apply
+1023,Summit Logistics,Data Analyst,Ramat Gan,https://summit.example.test/data-analyst,2026-11-09,Sample_Resume_Summit.pdf,handled
+1024,Harbor Bank Tech,Java Backend Engineer,Tel Aviv,https://harbor.example.test/java-be,2026-11-09,Sample_Resume_Harbor.pdf,APPLIED
+1025,Ironwood Defense Tech,Software Engineer (Signal Processing),Haifa,https://ironwood.example.test/sigproc,2026-11-10,Sample_Resume_Ironwood.pdf,handled
+1026,Lattice Cloud Security,Security Engineer,Tel Aviv,https://lattice.example.test/sec-eng,2026-11-10,Sample_Resume_Lattice.pdf,handled
+1027,Bright Pixel,Web Developer (React),Herzliya,https://brightpixel.example.test/react,2026-11-11,Sample_Resume_Bright.pdf,closed
+1028,Cedar Insurance Tech,Python Developer,Petah Tikva,https://cedar.example.test/python-dev,2026-11-11,Sample_Resume_Cedar.pdf,handled
+1029,Vector Robotics,Robotics Software Engineer,Tel Aviv,https://vector.example.test/robot-se,2026-11-12,Sample_Resume_Vector.pdf,handled
+1030,Keystone SaaS,QA Automation Engineer,Ramat Gan,https://keystone.example.test/qa-auto,2026-11-12,Sample_Resume_Keystone.pdf,handled
+1031,Halo Telecom,Software Engineer - Network Automation,Netanya,https://halo.example.test/netauto,2026-11-13,Sample_Resume_Halo.pdf,handled
+1032,Prism Vision,Deep Learning Engineer,Haifa,https://prism.example.test/dl-eng,2026-11-13,Sample_Resume_Prism.pdf,APPLIED
+1033,Zenith Payments,Site Reliability Engineer,Tel Aviv,https://zenith.example.test/sre,2026-11-14,Sample_Resume_Zenith.pdf,You apply
+1034,Maple Data Labs,Data Scientist (NLP),Jerusalem,https://maple.example.test/ds-nlp,2026-11-14,Sample_Resume_Maple.pdf,handled
+1035,Tidewater Studio,Junior Frontend Developer,Tel Aviv,https://tidewater.example.test/jr-fe,2026-11-15,Sample_Resume_Tidewater.pdf,handled

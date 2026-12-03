@@ -1,0 +1,7 @@
+{
+  "job_id": "1001",
+  "source_url": "https://jobs.example-northwind.test/1001",
+  "fetched_at": "fixture",
+  "text": "We are looking for an engineer to join our team, working mainly on building REST services and data pipelines. Day to day you will design, build and maintain production services using Python, FastAPI, PostgreSQL, Docker. You will collaborate with product and design, review code, write automated tests, and own features end to end from specification through monitoring in production. We value clear communication, curiosity about how systems behave under load, and a habit of measuring before optimizing. Hybrid work arrangement; team of about twelve engineers. Requisition reference 1001.",
+  "synthetic": true
+}

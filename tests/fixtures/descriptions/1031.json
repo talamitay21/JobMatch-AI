@@ -1,0 +1,7 @@
+{
+  "job_id": "1031",
+  "source_url": "https://halo.example.test/netauto",
+  "fetched_at": "fixture",
+  "text": "We are looking for an engineer to join our team, working mainly on network automation and inventory. Day to day you will design, build and maintain production services using Python, Ansible, REST APIs, Linux. You will collaborate with product and design, review code, write automated tests, and own features end to end from specification through monitoring in production. We value clear communication, curiosity about how systems behave under load, and a habit of measuring before optimizing. Hybrid work arrangement; team of about twelve engineers. Requisition reference 1031.",
+  "synthetic": true
+}
