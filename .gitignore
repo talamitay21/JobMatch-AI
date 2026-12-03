@@ -1,0 +1,15 @@
+.env
+venv/
+.venv/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+*.pyc
+data/*.csv
+data/*.pdf
+data/descriptions/
+exports/
+.pip.log
+.ollama_install.log
+*.log
+.pull_*
