@@ -170,6 +170,10 @@ def evaluate_matches(
                 evaluations.append(MatchEvaluation.model_validate(item))
             except ValidationError as exc:
                 warnings.append(f"{hit.job_id}: invalid evaluation dropped ({exc.errors()[0]['loc'][0]})")
+        scored = {e.job_id for e in evaluations}
+        skipped = [jid for jid in by_id if jid not in scored]
+        if skipped:
+            warnings.append(f"model gave no evaluation for {len(skipped)} of {len(by_id)} job(s); they are left out")
         if evaluations:
             evaluations.sort(key=lambda e: e.score, reverse=True)
             return evaluations, warnings
