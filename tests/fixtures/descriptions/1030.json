@@ -3,5 +3,6 @@
   "source_url": "https://keystone.example.test/qa-auto",
   "fetched_at": "fixture",
   "text": "We are looking for an engineer to join our team, working mainly on end-to-end test frameworks. Day to day you will design, build and maintain production services using Python, Playwright, pytest, CI. You will collaborate with product and design, review code, write automated tests, and own features end to end from specification through monitoring in production. We value clear communication, curiosity about how systems behave under load, and a habit of measuring before optimizing. Hybrid work arrangement; team of about twelve engineers. Requisition reference 1030.",
+  "stack": "Python, Playwright, pytest, CI",
   "synthetic": true
 }

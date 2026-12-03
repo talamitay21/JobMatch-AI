@@ -10,7 +10,13 @@ from datetime import date
 from openai import OpenAIError
 from pydantic import BaseModel, Field, ValidationError
 
-from src.agents.guardrail import BOUNDARY_NOTICE, sanitize_untrusted, wrap_untrusted
+from src.agents.guardrail import (
+    BOUNDARY_NOTICE,
+    persist_events,
+    sanitize_untrusted,
+    wrap_untrusted,
+)
+from src.config import get_settings
 from src.llm.client import LLMClient
 from src.vector_store import ChunkHit, VectorStore
 
@@ -117,6 +123,7 @@ def evaluate_matches(
         guard = sanitize_untrusted(hit.chunk_text)
         if guard.flagged:
             warnings.append(f"{hit.job_id}: guardrail stripped {guard.stripped_count} sentence(s)")
+            persist_events(guard.events, source=f"match:{hit.job_id}", path=get_settings().data_dir / "guardrail_events.jsonl")
         sanitized_blocks.append(
             f"job_id: {hit.job_id}\ncompany: {hit.company}\ntitle: {hit.title}\n"
             f"{wrap_untrusted(guard.text)}"

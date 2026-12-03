@@ -1,20 +1,27 @@
 """Ranking quality, latency and token usage evaluation.
 
-- Precision@10 and NDCG@10 against eval/labeled_jobs_template.csv, only once fit_label is filled
-  (good=2, medium=1, bad=0 for NDCG; good counts as relevant for Precision@10).
-- Automated fixture benchmark: fixture ledger ranked by embedding cosine, and the LLM evaluation step
-  run on the top-k for several resume variants across each model in MODELS.
-- p95 latency and token usage per query for each model.
+Ranking quality, two sources of relevance labels:
+- Human labels: fit_label in eval/labeled_jobs_template.csv (good=2, medium=1, bad=0 for NDCG;
+  good counts as relevant for Precision@10). Reported only once labels are filled.
+- Automated fixture benchmark: a PROXY, not a human judgment. A fixture job is "good" when at least
+  2 of its stack technologies appear in the fixture resume's skills, "medium" for 1, else "bad".
+  Cosine ranking of the fixture ledger is scored against these proxy labels.
+
+Latency and tokens: the LLM evaluation step is run on the top-k cosine hits for several resume
+variants across each model in MODELS. p50/p95 latency and tokens per query are measured here.
+
 Everything is measured on this machine; no numbers are estimated. Results go to eval/results.md.
 """
 
 from __future__ import annotations
 
 import csv
+import json
+import re
 import statistics
 import sys
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 import numpy as np
@@ -33,6 +40,7 @@ from src.ingestion.resume import extract_pdf_text
 from src.llm.client import LLMClient
 from src.vector_store import ChunkHit
 
+FIXTURE_DIR = ROOT / "tests" / "fixtures"
 RESULTS = ROOT / "eval" / "results.md"
 LABELS = ROOT / "eval" / "labeled_jobs_template.csv"
 SECTION_HEADER = "## Ranking quality, latency and token usage"
@@ -55,32 +63,14 @@ class Candidate:
     source_url: str
     text: str
     vector: np.ndarray
+    stack: list[str] = field(default_factory=list)
 
 
-def load_candidates() -> tuple[list[Candidate], LLMClient]:
-    fixture = ROOT / "tests" / "fixtures" / "Job_Ledger.sample.csv"
-    records, _ = load_ledger(fixture)
-    cache = ROOT / "tests" / "fixtures" / "descriptions"
-    for job in records:
-        job.description = sanitize_untrusted(load_cached_description(job.job_id, cache) or "").text
-    llm = LLMClient()
-    vectors = np.array(llm.embed([job_document(j) for j in records]), dtype=np.float64)
-    cands = [
-        Candidate(j.job_id, j.company, j.title, j.city, j.source_url, job_document(j), vectors[i])
-        for i, j in enumerate(records)
-    ]
-    return cands, llm
-
-
-def cosine_top(query: np.ndarray, cands: list[Candidate], k: int) -> list[Candidate]:
-    mat = np.array([c.vector for c in cands])
-    sims = mat @ query / (np.linalg.norm(mat, axis=1) * np.linalg.norm(query))
-    return [cands[i] for i in np.argsort(-sims)[:k]]
-
+# ---------- pure metric functions (unit-tested, no model needed) ----------
 
 def precision_at_k(ranked_ids: list[str], labels: dict[str, str], k: int = 10) -> float:
     top = ranked_ids[:k]
-    return sum(labels.get(j) == "good" for j in top) / k
+    return sum(labels.get(j) == "good" for j in top) / k if top else 0.0
 
 
 def ndcg_at_k(ranked_ids: list[str], labels: dict[str, str], k: int = 10) -> float:
@@ -91,11 +81,69 @@ def ndcg_at_k(ranked_ids: list[str], labels: dict[str, str], k: int = 10) -> flo
     return float(dcg / idcg) if idcg else 0.0
 
 
-def read_labels() -> dict[str, str]:
-    if not LABELS.exists():
+def rank_by_cosine(qvec: np.ndarray, ids: list[str], vectors: np.ndarray) -> list[str]:
+    sims = vectors @ qvec / (np.linalg.norm(vectors, axis=1) * np.linalg.norm(qvec))
+    return [ids[i] for i in np.argsort(-sims, kind="stable")]
+
+
+def parse_skills(resume_text: str) -> list[str]:
+    """Read the 'Skills:' list. PDF extraction joins lines, so search the whole text, not line starts."""
+    match = re.search(r"\bSkills:\s*(.*?)(?:\.\s|\.$|\n|Education:|$)", resume_text, re.IGNORECASE)
+    if not match:
+        return []
+    return [s.strip().lower() for s in match.group(1).split(",") if s.strip()]
+
+
+def proxy_labels(stacks: dict[str, list[str]], resume_skills: list[str]) -> dict[str, str]:
+    """Automated relevance: count stack technologies that appear among the resume skills."""
+    labels = {}
+    for job_id, stack in stacks.items():
+        overlap = sum(
+            any(tech.lower() in skill or skill in tech.lower() for skill in resume_skills)
+            for tech in stack
+        )
+        labels[job_id] = "good" if overlap >= 2 else "medium" if overlap == 1 else "bad"
+    return labels
+
+
+def read_human_labels(path: Path = LABELS) -> dict[str, str]:
+    if not path.exists():
         return {}
-    with LABELS.open(encoding="utf-8", newline="") as fh:
-        return {r["job_id"]: r["fit_label"].strip().lower() for r in csv.DictReader(fh) if r["fit_label"].strip()}
+    with path.open(encoding="utf-8", newline="") as fh:
+        return {
+            r["job_id"]: r["fit_label"].strip().lower()
+            for r in csv.DictReader(fh)
+            if r["fit_label"].strip()
+        }
+
+
+def ranking_metrics(ranked_ids: list[str], labels: dict[str, str]) -> dict[str, float]:
+    return {"precision_at_10": precision_at_k(ranked_ids, labels), "ndcg_at_10": ndcg_at_k(ranked_ids, labels)}
+
+
+# ---------- model-dependent steps ----------
+
+def load_candidates() -> tuple[list[Candidate], LLMClient]:
+    records, _ = load_ledger(FIXTURE_DIR / "Job_Ledger.sample.csv")
+    cache = FIXTURE_DIR / "descriptions"
+    stacks: dict[str, list[str]] = {}
+    for job in records:
+        payload = json.loads((cache / f"{job.job_id}.json").read_text(encoding="utf-8")) if (cache / f"{job.job_id}.json").exists() else {}
+        stacks[job.job_id] = [t.strip() for t in payload.get("stack", "").split(",") if t.strip()]
+        job.description = sanitize_untrusted(load_cached_description(job.job_id, cache) or "").text
+    llm = LLMClient()
+    vectors = np.array(llm.embed([job_document(j) for j in records]), dtype=np.float64)
+    cands = [
+        Candidate(j.job_id, j.company, j.title, j.city, j.source_url, job_document(j), vectors[i], stacks[j.job_id])
+        for i, j in enumerate(records)
+    ]
+    return cands, llm
+
+
+def cosine_top(query: np.ndarray, cands: list[Candidate], k: int) -> list[Candidate]:
+    ids = rank_by_cosine(query, [c.job_id for c in cands], np.array([c.vector for c in cands]))[:k]
+    by_id = {c.job_id: c for c in cands}
+    return [by_id[i] for i in ids]
 
 
 def model_run(model: str, cands: list[Candidate], resume_base: str) -> dict:
@@ -128,20 +176,46 @@ def model_run(model: str, cands: list[Candidate], resume_base: str) -> dict:
     }
 
 
-def render(labels: dict[str, str], cands: list[Candidate], per_model: list[dict], resume_base: str) -> str:
-    lines = [SECTION_HEADER, "", "Measured by `eval/run_eval.py` on this machine via local Ollama (device per model not pinned; see STATUS.md).", ""]
-    lines.append("### Label-based ranking quality")
-    if not labels:
+# ---------- reporting ----------
+
+def render(
+    human_labels: dict[str, str],
+    proxy: dict[str, str],
+    cands: list[Candidate],
+    qvec: np.ndarray,
+    per_model: list[dict],
+) -> str:
+    ids = [c.job_id for c in cands]
+    vectors = np.array([c.vector for c in cands])
+    lines = [SECTION_HEADER, "",
+             "Measured by `eval/run_eval.py` via local Ollama (device per model not pinned; see STATUS.md).", ""]
+
+    lines.append("### Automated fixture benchmark (proxy labels, not human judgment)")
+    cos_order = rank_by_cosine(qvec, ids, vectors)
+    m = ranking_metrics(cos_order, proxy)
+    good = sum(v == "good" for v in proxy.values())
+    lines += [
+        (f"- Fixture jobs: {len(ids)}; proxy labels: {good} good, "
+         f"{sum(v == 'medium' for v in proxy.values())} medium, {sum(v == 'bad' for v in proxy.values())} bad"),
+        f"- Cosine ranking Precision@10: {m['precision_at_10']:.3f}",
+        f"- Cosine ranking NDCG@10: {m['ndcg_at_10']:.3f}",
+        "",
+    ]
+
+    lines.append("### Human-label ranking quality")
+    if not human_labels:
         lines.append("Awaiting labels in eval/labeled_jobs_template.csv (fit_label column is empty).")
     else:
-        labeled = [c for c in cands if c.job_id in labels]
-        mat = np.array([c.vector for c in labeled])
-        qvec = np.array(LLMClient().embed_one(resume_base), dtype=np.float64)
-        order = [labeled[i].job_id for i in np.argsort(-(mat @ qvec / (np.linalg.norm(mat, axis=1) * np.linalg.norm(qvec))))]
-        lines.append(f"- Labeled jobs: {len(labels)}")
-        lines.append(f"- Cosine baseline Precision@10: {precision_at_k(order, labels):.3f}")
-        lines.append(f"- Cosine baseline NDCG@10: {ndcg_at_k(order, labels):.3f}")
-    lines += ["", f"### Latency and tokens per query (top-{TOP_K} matched jobs, {len(RESUME_VARIANTS)} resume variants)",
+        keep = [i for i, jid in enumerate(ids) if jid in human_labels]
+        order = rank_by_cosine(qvec, [ids[i] for i in keep], vectors[keep])
+        m = ranking_metrics(order, human_labels)
+        lines += [
+            f"- Labeled jobs: {len(human_labels)}",
+            f"- Cosine baseline Precision@10: {m['precision_at_10']:.3f}",
+            f"- Cosine baseline NDCG@10: {m['ndcg_at_10']:.3f}",
+        ]
+    lines += ["",
+              f"### Latency and tokens per query (top-{TOP_K} matched jobs, {len(RESUME_VARIANTS)} resume variants)",
               "", "| Model | Queries | p50 latency (ms) | p95 latency (ms) | Tokens/query | Valid LLM output rate | Estimated cost |",
               "|---|---|---|---|---|---|---|"]
     for r in per_model:
@@ -166,10 +240,14 @@ def write_results(section: str) -> None:
 
 
 def main() -> int:
-    cands, _ = load_candidates()
-    resume_base = extract_pdf_text(ROOT / "tests" / "fixtures" / "sample_resume.pdf")
+    cands, llm = load_candidates()
+    resume_base = extract_pdf_text(FIXTURE_DIR / "sample_resume.pdf")
+    skills = parse_skills(resume_base)
+    stacks = {c.job_id: c.stack for c in cands}
+    proxy = proxy_labels(stacks, skills)
+    qvec = np.array(llm.embed_one(resume_base), dtype=np.float64)
     per_model = [model_run(m, cands, resume_base) for m in MODELS]
-    section = render(read_labels(), cands, per_model, resume_base)
+    section = render(read_human_labels(), proxy, cands, qvec, per_model)
     write_results(section)
     print(section)
     return 0

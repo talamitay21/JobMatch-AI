@@ -3,5 +3,6 @@
   "source_url": "https://silverline.example.test/netsw",
   "fetched_at": "fixture",
   "text": "We are looking for an engineer to join our team, working mainly on packet processing and telemetry. Day to day you will design, build and maintain production services using C, Linux networking, eBPF, Python. You will collaborate with product and design, review code, write automated tests, and own features end to end from specification through monitoring in production. We value clear communication, curiosity about how systems behave under load, and a habit of measuring before optimizing. Hybrid work arrangement; team of about twelve engineers. Requisition reference 1016.",
+  "stack": "C, Linux networking, eBPF, Python",
   "synthetic": true
 }

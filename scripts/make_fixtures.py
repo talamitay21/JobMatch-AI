@@ -119,6 +119,7 @@ def write_descriptions() -> None:
             "source_url": url,
             "fetched_at": "fixture",
             "text": build_description(stack, focus, job_id),
+            "stack": stack,
             "synthetic": True,
         }
         (DESC_DIR / f"{job_id}.json").write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")

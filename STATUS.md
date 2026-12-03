@@ -37,7 +37,9 @@ Environment: Windows 11, Python 3.13.14, Docker 28.1.1 (`pgvector/pgvector:pg16`
 - `python scripts/ingest.py --no-fetch` -> rows_total 63, loaded 60, skipped_status 1, skipped_empty 2, jobs_stored 60, chunks_stored 60.
 - `python scripts/ingest.py` (with fetch) -> `data/descriptions/fetch_summary.json`: fetched 1, skipped 59 (44 with no public http(s) URL, 15 LinkedIn).
 - `python scripts/rank_baseline.py` -> top-20 cosine ranking printed (fixture resume, real ledger, 1559 embedding tokens).
-- `python -m pytest -q` -> **48 passed** (includes live pgvector tests against the running container).
+- `python -m pytest -q` -> **69 passed** (includes live pgvector tests against the running container).
+- Simulated CI: fresh `pgvector/pgvector:pg16` container with the CI credentials on port 5433 -> ruff clean, **69 passed, 0 skipped**.
+- `mingw32-make` (from msys64) used as `make`: `db-up`, `lint`, `test` executed and passed; `ingest`, `run`, `api`, `eval` checked with `-n` (dry run).
 - `python -m ruff check .` -> All checks passed.
 - LangGraph smoke run on live services: stats route -> `by_status` (40 handled, 13 applied, 2 submitted, ...); match route; doc_qa route with citations; report route wrote `exports/matches-*.csv` and `.md`.
 - `GET /health` -> `{"status":"ok","database":"ok","model_endpoint":"ok"}`; `POST /ask` stats -> `{"jobs": "60"}`.
@@ -55,8 +57,10 @@ Ranking and latency (local Ollama, top-5 jobs per query, 3 resume variants):
 
 | Model | p50 latency | p95 latency | Tokens/query | Valid LLM output |
 |---|---|---|---|---|
-| llama3.1:8b | 27.8 s | 44.0 s | 1412 | 100% |
-| qwen2.5:3b | 23.2 s | 46.7 s | 2702 | 67% |
+| llama3.1:8b | 27.9 s | 43.8 s | 1412 | 100% |
+| qwen2.5:3b | 23.5 s | 46.9 s | 2702 | 67% |
+
+Automated fixture benchmark (proxy labels: good = at least 2 stack technologies match the fixture resume skills): cosine Precision@10 0.800, NDCG@10 0.924 over 30 fixture jobs. The proxy measures keyword overlap, not real fit.
 
 - p95 over 3 queries is not a stable percentile.
 - Precision@10 and NDCG@10: awaiting labels (`Awaiting User Data`).
@@ -84,3 +88,4 @@ Ranking and latency (local Ollama, top-5 jobs per query, 3 resume variants):
 - 2026-12-03: Phase 4 done. OpenAI-compatible client, FastAPI endpoints (`/health` checked against live DB and model).
 - 2026-12-03: Phase 5 done. Pytest suite (48 passing), CI workflow, both evals run. The first ranking eval runaway-generated and was fixed with `max_tokens`.
 - 2026-12-03: Phase 6 done. README written with measured numbers only.
+- 2026-12-03 (later): Gap-closing round. Added proxy-label fixture benchmark (after a parser bug made every proxy label "bad": PDF text collapses newlines, so the Skills line was not found; fixed and re-run). Human-label metric path covered by unit tests with known values. Added stubbed API and LangGraph flow tests (all routes). Query-time guardrail flags are now persisted to data/guardrail_events.jsonl. A stats test was hiding a fresh-database failure; it now initializes the schema and runs. CI pinned to Python 3.13, the version tested.

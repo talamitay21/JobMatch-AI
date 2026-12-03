@@ -3,5 +3,6 @@
   "source_url": "https://helix.example.test/algo-dev",
   "fetched_at": "fixture",
   "text": "We are looking for an engineer to join our team, working mainly on numerical solvers and simulation. Day to day you will design, build and maintain production services using C++, Python, NumPy, optimization. You will collaborate with product and design, review code, write automated tests, and own features end to end from specification through monitoring in production. We value clear communication, curiosity about how systems behave under load, and a habit of measuring before optimizing. Hybrid work arrangement; team of about twelve engineers. Requisition reference 1010.",
+  "stack": "C++, Python, NumPy, optimization",
   "synthetic": true
 }

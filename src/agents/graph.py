@@ -15,7 +15,12 @@ from typing import Any, Literal, TypedDict
 
 from langgraph.graph import END, START, StateGraph
 
-from src.agents.guardrail import BOUNDARY_NOTICE, sanitize_untrusted, wrap_untrusted
+from src.agents.guardrail import (
+    BOUNDARY_NOTICE,
+    persist_events,
+    sanitize_untrusted,
+    wrap_untrusted,
+)
 from src.agents.matcher import (
     MatchEvaluation,
     parse_filter_dates,
@@ -24,6 +29,7 @@ from src.agents.matcher import (
 )
 from src.agents.report import export_matches
 from src.agents.sql_tool import run_stats
+from src.config import get_settings
 from src.ingestion.resume import load_resume_text
 from src.llm.client import LLMClient
 from src.vector_store import VectorStore
@@ -91,6 +97,8 @@ def doc_qa_node(state: GraphState) -> GraphState:
     blocks, citations = [], []
     for hit in hits:
         guard = sanitize_untrusted(hit.chunk_text)
+        if guard.flagged:
+            persist_events(guard.events, source=f"doc_qa:{hit.job_id}", path=get_settings().data_dir / "guardrail_events.jsonl")
         blocks.append(f"{hit.title} at {hit.company}\n{wrap_untrusted(guard.text)}")
         citations.append(hit.citation())
     system = (

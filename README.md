@@ -58,8 +58,8 @@ Use another OpenAI-compatible provider by setting `LLM_PROVIDER`, `LLM_BASE_URL`
 
 ## Tests and CI
 
-- `pytest`: 48 tests cover the CSV loader, description fetcher (robots, LinkedIn skip, 403 skip, caching), chunking, guardrail, read-only SQL enforcement, LangGraph routing, pgvector retrieval with filters and citations, and FastAPI endpoints. The pgvector tests run against the live database and are skipped when it is unreachable.
-- `.github/workflows/ci.yml` runs ruff and pytest against a `pgvector/pgvector:pg16` service container.
+- `pytest`: 69 tests cover the CSV loader, description fetcher (robots, LinkedIn skip, 403 skip, caching), chunking, guardrail, read-only SQL enforcement, LangGraph routing, pgvector retrieval with filters and citations, and FastAPI endpoints. The pgvector tests run against the live database and are skipped when it is unreachable.
+- `.github/workflows/ci.yml` runs ruff and pytest against a `pgvector/pgvector:pg16` service container on Python 3.13. The same steps were run locally against a fresh pgvector container with the CI credentials: 69 passed, 0 skipped.
 
 ## Measured results
 
@@ -79,7 +79,10 @@ These cases were written alongside the detection rules, so the result is in-samp
 
 ### Ranking quality
 
-Precision@10 and NDCG@10: **Awaiting labels in eval/labeled_jobs_template.csv** (the `fit_label` column is empty). The template is populated with fixture jobs, so replace them with real rows before reading these metrics.
+Two kinds of ranking metric, reported separately:
+
+- **Automated fixture benchmark (proxy labels, not human judgment).** A fixture job counts as good when at least 2 of its stack technologies appear in the fixture resume's skills, medium for 1, bad for 0. Cosine ranking of the 30 fixture jobs gives Precision@10 = 0.800 and NDCG@10 = 0.924 (19 good, 8 medium, 3 bad proxy labels). The proxy rewards keyword overlap, so this checks the pipeline, not real fit.
+- **Human labels.** Precision@10 and NDCG@10: **Awaiting labels in eval/labeled_jobs_template.csv** (the `fit_label` column is empty). The template holds fixture jobs, so replace them with real rows before reading these metrics.
 
 ### Latency and token usage
 
@@ -87,8 +90,8 @@ Top-5 matched jobs per query, 3 resume variants, local Ollama:
 
 | Model | p50 latency | p95 latency | Tokens per query | Valid LLM output |
 |---|---|---|---|---|
-| llama3.1:8b | 27.8 s | 44.0 s | 1,412 | 100% |
-| qwen2.5:3b | 23.2 s | 46.7 s | 2,702 | 67% |
+| llama3.1:8b | 27.9 s | 43.8 s | 1,412 | 100% |
+| qwen2.5:3b | 23.5 s | 46.9 s | 2,702 | 67% |
 
 The p95 figures come from only 3 queries per model, so they are rough. Cost is $0 locally. A cloud provider's per-token price is not measured here.
 

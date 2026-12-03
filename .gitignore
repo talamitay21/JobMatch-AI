@@ -13,3 +13,4 @@ exports/
 .ollama_install.log
 *.log
 .pull_*
+data/

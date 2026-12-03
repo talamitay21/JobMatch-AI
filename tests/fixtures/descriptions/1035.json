@@ -3,5 +3,6 @@
   "source_url": "https://tidewater.example.test/jr-fe",
   "fetched_at": "fixture",
   "text": "We are looking for an engineer to join our team, working mainly on customer-facing web apps. Day to day you will design, build and maintain production services using JavaScript, React, CSS, Git. You will collaborate with product and design, review code, write automated tests, and own features end to end from specification through monitoring in production. We value clear communication, curiosity about how systems behave under load, and a habit of measuring before optimizing. Hybrid work arrangement; team of about twelve engineers. Requisition reference 1035.",
+  "stack": "JavaScript, React, CSS, Git",
   "synthetic": true
 }
