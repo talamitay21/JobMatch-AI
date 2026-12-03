@@ -34,7 +34,7 @@ class Settings(BaseSettings):
     fetch_timeout_seconds: float = 15.0
 
     llm_timeout_seconds: float = 600.0
-    llm_max_output_tokens: int = 1200
+    llm_max_output_tokens: int = 2500
 
     chunk_chars: int = 800
     chunk_overlap: int = 120

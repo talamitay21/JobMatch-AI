@@ -184,7 +184,10 @@ def render(
     cands: list[Candidate],
     qvec: np.ndarray,
     per_model: list[dict],
+    human_cands: list[Candidate] | None = None,
+    human_qvec: np.ndarray | None = None,
 ) -> str:
+    human_cands = human_cands or []
     ids = [c.job_id for c in cands]
     vectors = np.array([c.vector for c in cands])
     lines = [SECTION_HEADER, "",
@@ -202,15 +205,19 @@ def render(
         "",
     ]
 
-    lines.append("### Human-label ranking quality")
+    lines.append("### Human-label ranking quality (real ledger and resume)")
     if not human_labels:
         lines.append("Awaiting labels in eval/labeled_jobs_template.csv (fit_label column is empty).")
+    elif not human_cands:
+        lines.append("Labels are filled, but data/Job_Ledger.csv or data/resume.pdf is missing; nothing scored.")
     else:
-        keep = [i for i, jid in enumerate(ids) if jid in human_labels]
-        order = rank_by_cosine(qvec, [ids[i] for i in keep], vectors[keep])
+        lines.append(f"- Labeled jobs: {len(human_labels)}")
+        hids = [c.job_id for c in human_cands]
+        hvec = np.array([c.vector for c in human_cands])
+        keep = [i for i, jid in enumerate(hids) if jid in human_labels]
+        order = rank_by_cosine(human_qvec, [hids[i] for i in keep], hvec[keep])
         m = ranking_metrics(order, human_labels)
         lines += [
-            f"- Labeled jobs: {len(human_labels)}",
             f"- Cosine baseline Precision@10: {m['precision_at_10']:.3f}",
             f"- Cosine baseline NDCG@10: {m['ndcg_at_10']:.3f}",
         ]
@@ -239,15 +246,45 @@ def write_results(section: str) -> None:
     RESULTS.write_text(text, encoding="utf-8")
 
 
+def load_real_candidates(llm: LLMClient) -> list[Candidate]:
+    """The real ledger, embedded the same way as ingestion (human labels refer to these jobs)."""
+    from src.config import get_settings
+    from src.ingestion.pipeline import resolve_ledger
+
+    path, source = resolve_ledger()
+    if source != "data":
+        return []
+    settings = get_settings()
+    records, _ = load_ledger(path)
+    for job in records:
+        job.description = sanitize_untrusted(load_cached_description(job.job_id, settings.descriptions_dir) or "").text
+    vectors = np.array(llm.embed([job_document(j) for j in records]), dtype=np.float64)
+    return [
+        Candidate(j.job_id, j.company, j.title, j.city, j.source_url, job_document(j), vectors[i])
+        for i, j in enumerate(records)
+    ]
+
+
 def main() -> int:
+    from src.config import get_settings
+
     cands, llm = load_candidates()
     resume_base = extract_pdf_text(FIXTURE_DIR / "sample_resume.pdf")
     skills = parse_skills(resume_base)
     stacks = {c.job_id: c.stack for c in cands}
     proxy = proxy_labels(stacks, skills)
     qvec = np.array(llm.embed_one(resume_base), dtype=np.float64)
+
+    human_labels = read_human_labels()
+    human_cands: list[Candidate] = []
+    human_qvec = None
+    real_resume = get_settings().resume_path
+    if human_labels and real_resume.exists():
+        human_cands = load_real_candidates(llm)
+        human_qvec = np.array(llm.embed_one(extract_pdf_text(real_resume)), dtype=np.float64)
+
     per_model = [model_run(m, cands, resume_base) for m in MODELS]
-    section = render(read_human_labels(), proxy, cands, qvec, per_model)
+    section = render(human_labels, proxy, cands, qvec, per_model, human_cands, human_qvec)
     write_results(section)
     print(section)
     return 0

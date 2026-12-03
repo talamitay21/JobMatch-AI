@@ -75,6 +75,7 @@ def test_render_computes_human_metrics_when_labels_present():
         Candidate("j1", "A", "T", "C", "u", "t", np.array([1.0, 0.0]), []),
         Candidate("j2", "A", "T", "C", "u", "t", np.array([0.0, 1.0]), []),
     ]
-    section = render({"j1": "good", "j2": "bad"}, {}, cands, np.array([1.0, 0.0]), per_model=[])
+    section = render({"j1": "good", "j2": "bad"}, {}, cands, np.array([1.0, 0.0]), per_model=[],
+                     human_cands=cands, human_qvec=np.array([1.0, 0.0]))
     assert "Awaiting labels" not in section
     assert "Cosine baseline Precision@10: 0.100" in section  # 1 good in top-10 of a 10-slot window
