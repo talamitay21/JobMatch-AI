@@ -58,8 +58,8 @@ Use another OpenAI-compatible provider by setting `LLM_PROVIDER`, `LLM_BASE_URL`
 
 ## Tests and CI
 
-- `pytest`: 72 tests cover the CSV loader, description fetcher (robots, LinkedIn skip, 403 skip, caching), chunking, guardrail, read-only SQL enforcement, LangGraph routing, pgvector retrieval with filters and citations, and FastAPI endpoints. The pgvector tests run against the live database and are skipped when it is unreachable. One dashboard test calls the LLM and runs only with `JOBMATCH_UI_LLM=1`.
-- `.github/workflows/ci.yml` runs ruff and pytest against a `pgvector/pgvector:pg16` service container on Python 3.13. The same steps were run locally against a fresh pgvector container with the CI credentials: 71 passed, 1 skipped (the LLM-backed dashboard test).
+- `pytest`: 73 tests cover the CSV loader, description fetcher (robots, LinkedIn skip, 403 skip, caching), chunking, guardrail, read-only SQL enforcement, LangGraph routing, pgvector retrieval with filters and citations, and FastAPI endpoints. The pgvector tests run against the live database and are skipped when it is unreachable. One dashboard test calls the LLM and runs only with `JOBMATCH_UI_LLM=1`.
+- `.github/workflows/ci.yml` runs ruff and pytest against a `pgvector/pgvector:pg16` service container on Python 3.13. The same steps were run locally against a fresh pgvector container with the CI credentials: 72 passed, 1 skipped (the LLM-backed dashboard test).
 
 ## Measured results
 

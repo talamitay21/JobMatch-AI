@@ -83,10 +83,28 @@ def _resume(state: GraphState) -> str:
     return state.get("resume_text") or load_resume_text()
 
 
+def _match_answer(matches, warnings: list[str]) -> str:
+    """Plain-text answer for the chat: the ranked matches, with any warnings."""
+    if not matches:
+        text = "No jobs matched the current filters."
+    else:
+        lines = [f"{i}. {m.title} at {m.company}: {m.score}/10. {m.summary}" for i, m in enumerate(matches[:10], 1)]
+        text = "Top matches:\n" + "\n".join(lines)
+    if warnings:
+        text += "\n\nNotes: " + "; ".join(warnings)
+    return text
+
+
 def matcher_node(state: GraphState) -> GraphState:
     filters = parse_filter_dates(state.get("filters", {}))
     matches, warnings = run_match(_store(), _llm(), _resume(state), k=state.get("k", 10), filters=filters)
-    return {"matches": [m.model_dump() for m in matches], "warnings": warnings}
+    citations = [c.model_dump() for m in matches for c in m.citations]
+    return {
+        "matches": [m.model_dump() for m in matches],
+        "warnings": warnings,
+        "answer": _match_answer(matches, warnings),
+        "citations": citations,
+    }
 
 
 def doc_qa_node(state: GraphState) -> GraphState:
