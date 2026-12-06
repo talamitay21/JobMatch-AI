@@ -72,6 +72,19 @@ def test_doc_qa_without_hits_does_not_call_model(monkeypatch):
     assert llm.calls == []
 
 
+def test_match_route_answer_lists_matches_with_citations(monkeypatch):
+    from src.agents.matcher import Citation
+
+    cite = Citation(job_id="7", company="Acme", title="Backend", source_url="https://x.test/7", chunk_index=0)
+    ev = MatchEvaluation(job_id="7", company="Acme", title="Backend", score=8, summary="Python fit.", citations=[cite])
+    monkeypatch.setattr(g, "run_match", lambda store, llm, resume, k, filters: ([ev], []))
+    monkeypatch.setattr(g, "_store", lambda: FakeStore([]))
+    monkeypatch.setattr(g, "_llm", lambda: FakeLLM())
+    state = g.run_query("Which jobs fit my resume?", resume_text="Skills: Python")
+    assert "Backend at Acme: 8/10" in state["answer"]
+    assert state["citations"][0]["job_id"] == "7"
+
+
 def test_match_route_uses_matcher_output(monkeypatch):
     ev = MatchEvaluation(job_id="1", company="Acme", title="Backend", score=8, citations=[])
     monkeypatch.setattr(g, "run_match", lambda store, llm, resume, k, filters: ([ev], ["w"]))
