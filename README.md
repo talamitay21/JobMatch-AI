@@ -82,7 +82,23 @@ These cases were written alongside the detection rules, so the result is in-samp
 Two kinds of ranking metric, reported separately:
 
 - **Automated fixture benchmark (proxy labels, not human judgment).** A fixture job counts as good when at least 2 of its stack technologies appear in the fixture resume's skills, medium for 1, bad for 0. Cosine ranking of the 30 fixture jobs gives Precision@10 = 0.800 and NDCG@10 = 0.924 (19 good, 8 medium, 3 bad proxy labels). The proxy rewards keyword overlap, so this checks the pipeline, not real fit.
-- **Human labels.** Precision@10 and NDCG@10: **Awaiting labels in eval/labeled_jobs_template.csv** (the `fit_label` column is empty). The template holds fixture jobs, so replace them with real rows before reading these metrics.
+- **Human labels (real ledger and resume).** 91 postings from the author's own ledger, each labeled good, medium or bad. The labels were proposed by AI models and reviewed by the author (`eval/labeled_jobs_template.csv`).
+
+Results on the same 91 labels (`eval/results.md`):
+
+| Ranking method | Precision@10 | NDCG@10 |
+|---|---|---|
+| Cosine similarity (embeddings) | 0.200 | 0.324 |
+| Keyword overlap (fixed tech-term list) | 0.500 | 0.447 |
+| LLM matcher (llama3.1:8b) | 0.400 | 0.487 |
+
+What these numbers do and do not show:
+
+- **Small sample.** 91 postings, one reviewer. A difference of a few points is within noise.
+- **Keyword overlap scored higher than the LLM matcher on Precision@10.** On NDCG@10 the LLM matcher is higher (0.487 against 0.447). The LLM first omitted 15 of 91 jobs from its output. Re-asking for the omitted jobs scored all 91 but left Precision@10 at 0.400; NDCG@10 moved from 0.488 to 0.487.
+- **Cosine similarity only for the embedding row.** The embedding ranking does not use the LLM.
+- **Most jobs matched on title and company.** 90 of the 91 postings have no description in the cache, so they were embedded from their title and company only. A posting's requirements (for example, a completed M.Sc.) are invisible to every method here. This is the main limit of the results.
+- **Labels are not independent ground truth.** They were proposed by AI models and reviewed by the author, so they reflect one person's judgment.
 
 ### Latency and token usage
 
@@ -90,10 +106,10 @@ Top-5 matched jobs per query, 3 resume variants, local Ollama:
 
 | Model | p50 latency | p95 latency | Tokens per query | Valid LLM output |
 |---|---|---|---|---|
-| llama3.1:8b | 27.9 s | 43.8 s | 1,412 | 100% |
-| qwen2.5:3b | 23.5 s | 46.9 s | 2,702 | 67% |
+| llama3.1:8b | 28.1 s | 29.3 s | 1,452 | 100% |
+| qwen2.5:3b | 10.4 s | 17.8 s | 1,510 | 100% |
 
-The p95 figures come from only 3 queries per model, so they are rough. Cost is $0 locally. A cloud provider's per-token price is not measured here.
+These were measured on CPU-only Ollama (2026-12-06). The earlier run (2026-12-03) mixed CPU and GPU, so its latency numbers are not comparable. The p95 figures come from only 3 queries per model, so they are rough. Cost is $0 locally. A cloud provider's per-token price is not measured here.
 
 ## Project layout
 

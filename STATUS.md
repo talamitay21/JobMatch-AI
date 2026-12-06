@@ -1,10 +1,10 @@
 # JobMatch AI: status
 
-Last updated: 2026-12-03
+Last updated: 2026-12-06
 
 ## Overall
 
-Status: **all phases built and verified on this machine.** Real-data labels are still pending (see checklist).
+Status: **all phases built and verified on this machine. First human-labeled evaluation run completed** (60 labels, see Measured results). Open items: confirm the Gemini labels (7 of the 30 original labels disagree with them), and confirm the resume file.
 
 | Phase | Scope | Status |
 |---|---|---|
@@ -13,21 +13,21 @@ Status: **all phases built and verified on this machine.** Real-data labels are 
 | 2 | PostgreSQL + pgvector store, HNSW index, filtered search with citations | Completed |
 | 3 | Guardrail, LangGraph router/matcher/SQL/report, Streamlit UI | Completed |
 | 4 | Model-agnostic LLM client, FastAPI `/health` `/ingest` `/match` `/ask` | Completed |
-| 5 | Labels template, ranking/latency eval, injection eval, pytest, CI | Completed (ranking labels: `Awaiting User Data`) |
+| 5 | Labels template, ranking/latency eval, injection eval, pytest, CI | Completed (human ranking labels: 60 entered, pending review) |
 | 6 | README, final status | Completed |
 
 | Input | Status |
 |---|---|
-| `data/Job_Ledger.csv` | Awaiting User Data (copied from your Desktop `Job_Ledger.csv`; 60 rows loaded) |
-| `data/resume.pdf` | Awaiting User Data (not present; fixture `tests/fixtures/sample_resume.pdf` is used) |
-| `eval/labeled_jobs_template.csv` `fit_label` column | Awaiting User Data (30 rows, all blank) |
+| `data/Job_Ledger.csv` | Loaded (copy of your Desktop `Job_Ledger.csv`; 60 postings) |
+| `data/resume.pdf` | Present (added after the 2026-12-03 status). Not yet confirmed as your current resume; the eval used the fixture resume `tests/fixtures/sample_resume.pdf` for the ranking step |
+| `eval/labeled_jobs_template.csv` `fit_label` column | Filled: 60 rows (21 good, 23 medium, 16 bad). Labels came from Gemini, not from you; 7 of the 30 earlier labels were changed. The previous 30-row version is saved at `data/labels_backup_before_gemini.csv` (git-ignored) |
 
 ## Checklist: files waiting for you
 
-- [ ] Put your real resume at `data/resume.pdf` (the folder currently has no `resume.pdf`; your Desktop has several `Tal_Amitay_Resume_*.pdf` variants, which were deliberately not used).
-- [ ] Confirm `data/Job_Ledger.csv` is the file you want (a copy of your Desktop `Job_Ledger.csv`).
-- [ ] Fill `fit_label` (`good` / `medium` / `bad`) in `eval/labeled_jobs_template.csv`. The template's 30 rows are fixture jobs, so for a real evaluation replace them with rows from your real ledger.
-- [ ] Then run `make ingest`, followed by `python eval/run_eval.py` to get Precision@10 and NDCG@10.
+- [ ] Review the Gemini labels. Check the 7 rows where Gemini disagreed with the earlier 30 labels, and fix any label you disagree with in `eval/labeled_jobs_template.csv`.
+- [ ] Confirm `data/resume.pdf` is your current resume. If it is not, replace it and re-run the eval.
+- [ ] Decide whether to add the 31 postings from the separate labeled file to `data/Job_Ledger.csv`. They are not in the ledger yet, so the eval does not score them.
+- [ ] Decide whether to commit the eval changes. The repo is public, and the labels file contains LinkedIn links and company names.
 
 ## Commands run and verified outputs
 
@@ -63,7 +63,21 @@ Ranking and latency (local Ollama, top-5 jobs per query, 3 resume variants):
 Automated fixture benchmark (proxy labels: good = at least 2 stack technologies match the fixture resume skills): cosine Precision@10 0.800, NDCG@10 0.924 over 30 fixture jobs. The proxy measures keyword overlap, not real fit.
 
 - p95 over 3 queries is not a stable percentile.
-- Precision@10 and NDCG@10: awaiting labels (`Awaiting User Data`).
+
+Human-label ranking quality (2026-12-06; 91 labeled ledger postings; labels AI-proposed and reviewed by the author; 90 of 91 matched on title and company only):
+
+| Method | Precision@10 | NDCG@10 |
+|---|---|---|
+| Cosine similarity | 0.200 | 0.324 |
+| Keyword overlap | 0.500 | 0.447 |
+| LLM matcher (llama3.1:8b) | 0.400 | 0.487 |
+
+- The LLM first omitted 15 of 91 jobs; re-asking for them scored all 91 (Precision@10 unchanged at 0.400).
+- Earlier runs on smaller label sets (30 labels: P@10 0.500; 60 labels: P@10 0.600) are not comparable: the label sets differ.
+
+Latency re-measured on CPU-only Ollama (2026-12-06, 3 queries per model, top-5 jobs):
+- llama3.1:8b p50 28.6 s, p95 40.5 s, 1452 tokens/query.
+- qwen2.5:3b p50 10.5 s, p95 18.0 s, 1510 tokens/query.
 
 ## Architectural decisions
 
@@ -88,4 +102,5 @@ Automated fixture benchmark (proxy labels: good = at least 2 stack technologies 
 - 2026-12-03: Phase 4 done. OpenAI-compatible client, FastAPI endpoints (`/health` checked against live DB and model).
 - 2026-12-03: Phase 5 done. Pytest suite (48 passing), CI workflow, both evals run. The first ranking eval runaway-generated and was fixed with `max_tokens`.
 - 2026-12-03: Phase 6 done. README written with measured numbers only.
+- 2026-12-06: Docker Desktop started and `jobmatch-db` brought up. Ollama restarted CPU-only (`CUDA_VISIBLE_DEVICES=-1`) after the same CUDA PTX error as on 2026-12-03. Ingest and eval rerun. The eval template was replaced with the 60 Gemini-labeled rows; the old 30 rows are backed up. Repo made public on GitHub (`talamitay21/JobMatch-AI`). Eval changes and this file are uncommitted.
 - 2026-12-03 (later): Gap-closing round. Added proxy-label fixture benchmark (after a parser bug made every proxy label "bad": PDF text collapses newlines, so the Skills line was not found; fixed and re-run). Human-label metric path covered by unit tests with known values. Added stubbed API and LangGraph flow tests (all routes). Query-time guardrail flags are now persisted to data/guardrail_events.jsonl. A stats test was hiding a fresh-database failure; it now initializes the schema and runs. CI pinned to Python 3.13, the version tested.

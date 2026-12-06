@@ -109,7 +109,7 @@ def proxy_labels(stacks: dict[str, list[str]], resume_skills: list[str]) -> dict
 def read_human_labels(path: Path = LABELS) -> dict[str, str]:
     if not path.exists():
         return {}
-    with path.open(encoding="utf-8", newline="") as fh:
+    with path.open(encoding="utf-8-sig", newline="") as fh:  # utf-8-sig tolerates a Windows BOM
         return {
             r["job_id"]: r["fit_label"].strip().lower()
             for r in csv.DictReader(fh)
@@ -265,6 +265,113 @@ def load_real_candidates(llm: LLMClient) -> list[Candidate]:
     ]
 
 
+# ---------- baseline comparison on the human labels ----------
+
+BATCH = 10
+# Technology terms used by the keyword-overlap baseline. A term counts when it appears, as a whole
+# word, in both the resume text and the job text. Fixed in advance; not tuned on the labels.
+KEYWORD_TERMS = (
+    "python", "c++", "c#", "java", "kotlin", "javascript", "typescript", "sql", "linux", "react",
+    "node", "docker", "kubernetes", "aws", "git", "ci/cd", "pytorch", "tensorflow", "opencv", "yolo",
+    "machine learning", "deep learning", "computer vision", "postgresql", "fastapi", "android",
+    "embedded", "firmware",
+)
+_TERM_PATTERNS = {t: re.compile(r"(?<![a-z0-9+#])" + re.escape(t) + r"(?![a-z0-9+#])") for t in KEYWORD_TERMS}
+
+
+def keyword_overlap(resume_text: str, job_text: str) -> int:
+    r, j = resume_text.lower(), job_text.lower()
+    return sum(1 for t, p in _TERM_PATTERNS.items() if p.search(r) and p.search(j))
+
+
+def cosine_sims(qvec: np.ndarray, cands: list[Candidate]) -> np.ndarray:
+    vectors = np.array([c.vector for c in cands])
+    return vectors @ qvec / (np.linalg.norm(vectors, axis=1) * np.linalg.norm(qvec))
+
+
+def keyword_rank(resume_text: str, cands: list[Candidate], sims: np.ndarray) -> list[str]:
+    scores = [keyword_overlap(resume_text, c.text) for c in cands]
+    order = sorted(range(len(cands)), key=lambda i: (-scores[i], -sims[i]))
+    return [cands[i].job_id for i in order]
+
+
+MAX_ATTEMPTS = 3  # the model sometimes returns valid JSON for only some jobs; re-ask for the missing ones
+
+
+def llm_rank(llm: LLMClient, resume_text: str, cands: list[Candidate], sims: np.ndarray) -> tuple[list[str], dict]:
+    """Score every labeled job with the LLM matcher in batches. Jobs the model omits are re-asked
+    (up to MAX_ATTEMPTS per job). Anything still unscored ranks last; ties break by cosine."""
+    scores: dict[str, int] = {}
+    fallback_batches = 0
+    retry_calls = 0
+    first_pass_unscored = 0
+    started = time.perf_counter()
+    for start in range(0, len(cands), BATCH):
+        pending = cands[start:start + BATCH]
+        for attempt in range(MAX_ATTEMPTS):
+            if not pending:
+                break
+            if attempt > 0:
+                retry_calls += 1
+            hits = [
+                ChunkHit(job_id=c.job_id, company=c.company, title=c.title, city=c.city, date_found=None,
+                         status="", source_url=c.source_url, chunk_index=0, chunk_text=c.text, score=0.0)
+                for c in pending
+            ]
+            matches, _ = evaluate_matches(llm, resume_text, hits)
+            if not matches or any(m.source != "llm" for m in matches):
+                fallback_batches += 1
+            for m in matches:
+                scores[m.job_id] = m.score
+            pending = [c for c in pending if c.job_id not in scores]
+            if attempt == 0:
+                first_pass_unscored += len(pending)
+    order = sorted(range(len(cands)), key=lambda i: (-scores.get(cands[i].job_id, 0), -sims[i]))
+    stats = {
+        "batches": (len(cands) + BATCH - 1) // BATCH,
+        "first_pass_unscored": first_pass_unscored,
+        "retry_calls": retry_calls,
+        "fallback_batches": fallback_batches,
+        "unscored": sum(1 for c in cands if c.job_id not in scores),
+        "seconds": time.perf_counter() - started,
+    }
+    return [cands[i].job_id for i in order], stats
+
+
+def comparison_section(labels: dict[str, str], cands: list[Candidate], qvec: np.ndarray,
+                       resume_text: str, llm: LLMClient) -> str:
+    sims = cosine_sims(qvec, cands)
+    ids = [c.job_id for c in cands]
+    vectors = np.array([c.vector for c in cands])
+    rows = [
+        ("Cosine similarity", rank_by_cosine(qvec, ids, vectors)),
+        ("Keyword overlap", keyword_rank(resume_text, cands, sims)),
+    ]
+    llm_order, stats = llm_rank(llm, resume_text, cands, sims)
+    rows.append((f"LLM matcher ({llm.chat_model})", llm_order))
+    lines = [
+        "### Baseline comparison (same human labels, same ledger and resume)",
+        "",
+        f"Labeled jobs scored: {len(cands)}. Relevant for Precision@10 = label `good`.",
+        "",
+        "| Ranking method | Precision@10 | NDCG@10 |",
+        "|---|---|---|",
+    ]
+    for name, order in rows:
+        m = ranking_metrics(order, labels)
+        lines.append(f"| {name} | {m['precision_at_10']:.3f} | {m['ndcg_at_10']:.3f} |")
+    lines += [
+        "",
+        (f"LLM matcher: {stats['batches']} batches of up to {BATCH} jobs. First pass left "
+         f"{stats['first_pass_unscored']} job(s) without a score; {stats['retry_calls']} retry call(s) "
+         f"re-asked for them. Final: {stats['unscored']} unscored (ranked last), "
+         f"{stats['fallback_batches']} batch(es) fell back to embedding similarity, "
+         f"{stats['seconds']:.0f} s in total."),
+        "",
+    ]
+    return "\n".join(lines) + "\n"
+
+
 def main() -> int:
     from src.config import get_settings
 
@@ -285,6 +392,9 @@ def main() -> int:
 
     per_model = [model_run(m, cands, resume_base) for m in MODELS]
     section = render(human_labels, proxy, cands, qvec, per_model, human_cands, human_qvec)
+    if human_cands and human_qvec is not None:
+        section += "\n" + comparison_section(human_labels, human_cands, human_qvec,
+                                             extract_pdf_text(real_resume), llm)
     write_results(section)
     print(section)
     return 0
