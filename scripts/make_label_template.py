@@ -1,4 +1,4 @@
-"""Build eval/labeled_jobs_template.csv from the REAL ledger for human fit labelling.
+"""Build data/labeled_jobs.csv (private, git-ignored) from the REAL ledger for human fit labelling.
 
 Takes the first 30 loaded postings that have a company and title, in ledger order. Fill fit_label
 with good / medium / bad. Descriptions are shown for context when a cached one exists.
@@ -19,7 +19,7 @@ from src.ingestion.fetcher import load_cached_description
 from src.ingestion.loader import load_ledger
 from src.ingestion.pipeline import resolve_ledger
 
-OUT = ROOT / "eval" / "labeled_jobs_template.csv"
+OUT = ROOT / "data" / "labeled_jobs.csv"  # private: never write real ledger rows into tracked folders
 N = 30
 
 

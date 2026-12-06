@@ -1,7 +1,7 @@
 """Ranking quality, latency and token usage evaluation.
 
 Ranking quality, two sources of relevance labels:
-- Human labels: fit_label in eval/labeled_jobs_template.csv (good=2, medium=1, bad=0 for NDCG;
+- Human labels: fit_label in data/labeled_jobs.csv (private; see data/labeled_jobs.example.csv for the format) (good=2, medium=1, bad=0 for NDCG;
   good counts as relevant for Precision@10). Reported only once labels are filled.
 - Automated fixture benchmark: a PROXY, not a human judgment. A fixture job is "good" when at least
   2 of its stack technologies appear in the fixture resume's skills, "medium" for 1, else "bad".
@@ -42,7 +42,7 @@ from src.vector_store import ChunkHit
 
 FIXTURE_DIR = ROOT / "tests" / "fixtures"
 RESULTS = ROOT / "eval" / "results.md"
-LABELS = ROOT / "eval" / "labeled_jobs_template.csv"
+LABELS = ROOT / "data" / "labeled_jobs.csv"  # private, git-ignored
 SECTION_HEADER = "## Ranking quality, latency and token usage"
 MODELS = ["llama3.1:8b", "qwen2.5:3b"]
 TOP_K = 5
@@ -207,7 +207,7 @@ def render(
 
     lines.append("### Human-label ranking quality (real ledger and resume)")
     if not human_labels:
-        lines.append("Awaiting labels in eval/labeled_jobs_template.csv (fit_label column is empty).")
+        lines.append("Awaiting labels in data/labeled_jobs.csv (fit_label column is empty or the file is missing).")
     elif not human_cands:
         lines.append("Labels are filled, but data/Job_Ledger.csv or data/resume.pdf is missing; nothing scored.")
     else:
