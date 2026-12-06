@@ -1,0 +1,35 @@
+# Keep private data, secrets, outputs and dev files out of the build context and the image.
+# The Dockerfile copies only requirements.txt and src/, so these rules are a second safety net.
+
+# Secrets and local environment
+.env
+.env.*
+**/.env
+.venv
+venv
+
+# Private data and generated output
+data
+exports
+eval
+**/*.pdf
+**/*.csv
+**/*.log
+*.log
+
+# Version control, tooling and caches
+.git
+.github
+.claude
+.pytest_cache
+.ruff_cache
+**/__pycache__
+**/*.pyc
+
+# Not needed at run time
+tests
+docs
+scripts
+Makefile
+STATUS.md
+requirements-dev.txt
