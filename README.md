@@ -13,6 +13,22 @@ Built by Tal Amitay. MIT License, Copyright (c) 2026 Tal Amitay.
 - **Guards** every job description against prompt injection: pattern rules, obfuscation handling, sentence stripping, and boundary tags.
 - **Serves** a Streamlit chat and dashboard and a FastAPI service.
 
+## Screenshots
+
+The initial chat screen:
+
+![JobMatch AI chat, initial screen](docs/screenshots/chat-initial.png)
+
+A match question. The answer lists the ranked matches; the citations (job ID, chunk, source link) are shown under the answer:
+
+![Match answer with citations](docs/screenshots/chat-match.png)
+
+A stats question. The stats route reports the row count, not the rows:
+
+![Stats answer](docs/screenshots/chat-stats.png)
+
+To regenerate them: `pip install -r requirements-dev.txt`, then `python scripts/capture_chat_screenshots.py`, with Ollama and PostgreSQL running. The script uses the Microsoft Edge install on the machine (Playwright, dev-only), so no browser binaries are downloaded or committed.
+
 ## Architecture
 
 ```mermaid
