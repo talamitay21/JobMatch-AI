@@ -17,5 +17,60 @@ services:
       timeout: 3s
       retries: 20
 
+  # FastAPI service (default command of the image).
+  # Builds locally unless JOBMATCH_IMAGE points at a published image (see README "CI/CD").
+  api:
+    build: .
+    image: ${JOBMATCH_IMAGE:-jobmatch-ai:local}
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-jobmatch}:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@db:5432/${POSTGRES_DB:-jobmatch}
+      LLM_PROVIDER: ollama
+      # Ollama runs on the host. Set OLLAMA_HOST=0.0.0.0 for Ollama so containers can reach it.
+      LLM_BASE_URL: ${LLM_BASE_URL:-http://host.docker.internal:11434/v1}
+      LLM_API_KEY: ${LLM_API_KEY:-ollama}
+      CHAT_MODEL: ${CHAT_MODEL:-llama3.1:8b}
+      EMBED_MODEL: ${EMBED_MODEL:-nomic-embed-text}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    ports:
+      - "${API_PORT:-8000}:8000"
+    volumes:
+      - ./data:/app/data
+      - ./exports:/app/exports
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=4)"]
+      interval: 15s
+      timeout: 6s
+      retries: 5
+      start_period: 20s
+
+  # Streamlit UI: same image, different command. It imports the app code directly
+  # and talks to the same database and LLM endpoint as the API.
+  ui:
+    image: ${JOBMATCH_IMAGE:-jobmatch-ai:local}
+    restart: unless-stopped
+    command: ["streamlit", "run", "src/chat_ui.py", "--server.address=0.0.0.0", "--server.port=8501", "--server.headless=true"]
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-jobmatch}:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@db:5432/${POSTGRES_DB:-jobmatch}
+      LLM_PROVIDER: ollama
+      LLM_BASE_URL: ${LLM_BASE_URL:-http://host.docker.internal:11434/v1}
+      LLM_API_KEY: ${LLM_API_KEY:-ollama}
+      CHAT_MODEL: ${CHAT_MODEL:-llama3.1:8b}
+      EMBED_MODEL: ${EMBED_MODEL:-nomic-embed-text}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    ports:
+      - "${UI_PORT:-8501}:8501"
+    volumes:
+      - ./data:/app/data
+      - ./exports:/app/exports
+
 volumes:
   jobmatch_pgdata:
