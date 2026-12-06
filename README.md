@@ -98,7 +98,7 @@ These cases were written alongside the detection rules, so the result is in-samp
 Two kinds of ranking metric, reported separately:
 
 - **Automated fixture benchmark (proxy labels, not human judgment).** A fixture job counts as good when at least 2 of its stack technologies appear in the fixture resume's skills, medium for 1, bad for 0. Cosine ranking of the 30 fixture jobs gives Precision@10 = 0.800 and NDCG@10 = 0.924 (19 good, 8 medium, 3 bad proxy labels). The proxy rewards keyword overlap, so this checks the pipeline, not real fit.
-- **Human labels (real ledger and resume).** 91 postings from the author's own ledger, each labeled good, medium or bad. The labels were proposed by AI models and reviewed by the author (`eval/labeled_jobs_template.csv`).
+- **Human labels (real ledger and resume).** 91 postings from the author's own ledger, each labeled good, medium or bad. The labels were proposed by AI models and reviewed by the author. The labels file is private and git-ignored (`data/labeled_jobs.csv`).
 
 Results on the same 91 labels (`eval/results.md`):
 
@@ -139,13 +139,13 @@ src/
   api/main.py          FastAPI service
   chat_ui.py           Streamlit UI
 scripts/               ingest, rank_baseline, make_fixtures
-eval/                  run_eval.py, injection/, labeled_jobs_template.csv, results.md
+eval/                  run_eval.py, injection/, results.md
 tests/                 pytest suite and synthetic fixtures
 ```
 
 ## Data and privacy
 
-`data/`, `exports/`, and `.env` are git-ignored. The fixtures in `tests/fixtures/` are synthetic: fictional employers and a fictional candidate. Job descriptions fetched from the web are cached locally only.
+`data/`, `exports/`, and `.env` are git-ignored. This includes the real job ledger, the resume, the human labels (`data/labeled_jobs.csv`), and the fetched descriptions. The repository shows aggregate results only. `data/labeled_jobs.example.csv` is a fictional file that shows the label format. The fixtures in `tests/fixtures/` are synthetic: fictional employers and a fictional candidate. Job descriptions fetched from the web are cached locally only.
 
 ## Status
 

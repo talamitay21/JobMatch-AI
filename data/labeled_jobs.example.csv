@@ -1,0 +1,7 @@
+job_id,company,title,city,source_url,fit_label
+"example-001","Example Labs","Backend Engineer (Python)","Tel Aviv","https://jobs.example.test/001","good"
+"example-002","Sample Systems","Junior Software Engineer","Haifa","https://jobs.example.test/002","medium"
+"example-003","Demo Robotics","Embedded Engineer","Netanya","https://jobs.example.test/003","bad"
+"example-004","Placeholder Cloud","Data Analyst","Herzliya","https://jobs.example.test/004","medium"
+"example-005","Fiction Fintech","Full Stack Developer","Ramat Gan","https://jobs.example.test/005","good"
+"example-006","Imaginary Health","Sales Representative","Jerusalem","https://jobs.example.test/006","bad"

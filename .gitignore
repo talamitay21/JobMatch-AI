@@ -13,4 +13,13 @@ exports/
 .ollama_install.log
 *.log
 .pull_*
-data/
+
+# Private data: real ledger, labels, resume, fetched descriptions, backups, run logs.
+# Everything under data/ is ignored except the fictional example labels file.
+data/*
+data/labeled_jobs*.csv
+data/Job_Ledger*.csv
+data/resume*.pdf
+data/labels_backup*.csv
+data/eval_run*.log
+!data/labeled_jobs.example.csv

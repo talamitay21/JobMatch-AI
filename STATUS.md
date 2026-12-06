@@ -4,7 +4,7 @@ Last updated: 2026-12-06
 
 ## Overall
 
-Status: **all phases built and verified on this machine. First human-labeled evaluation run completed** (60 labels, see Measured results). Open items: confirm the Gemini labels (7 of the 30 original labels disagree with them), and confirm the resume file.
+Status: **all phases built and verified on this machine. First human-labeled evaluation run completed** (91 labels, see Measured results). Open items: confirm the Gemini labels (7 of the 30 original labels disagree with them), and confirm the resume file.
 
 | Phase | Scope | Status |
 |---|---|---|
@@ -20,11 +20,11 @@ Status: **all phases built and verified on this machine. First human-labeled eva
 |---|---|
 | `data/Job_Ledger.csv` | Loaded (copy of your Desktop `Job_Ledger.csv`; 60 postings) |
 | `data/resume.pdf` | Present (added after the 2026-12-03 status). Not yet confirmed as your current resume; the eval used the fixture resume `tests/fixtures/sample_resume.pdf` for the ranking step |
-| `eval/labeled_jobs_template.csv` `fit_label` column | Filled: 60 rows (21 good, 23 medium, 16 bad). Labels came from Gemini, not from you; 7 of the 30 earlier labels were changed. The previous 30-row version is saved at `data/labels_backup_before_gemini.csv` (git-ignored) |
+| `data/labeled_jobs.csv` (private, git-ignored) `fit_label` column | Filled: 91 rows (26 good, 31 medium, 34 bad). Labels came from Gemini, not from you; 7 of the 30 earlier labels were changed. The previous 30-row version is saved at `data/labels_backup_before_gemini.csv` (git-ignored) |
 
 ## Checklist: files waiting for you
 
-- [ ] Review the Gemini labels. Check the 7 rows where Gemini disagreed with the earlier 30 labels, and fix any label you disagree with in `eval/labeled_jobs_template.csv`.
+- [ ] Review the Gemini labels. Check the 7 rows where Gemini disagreed with the earlier 30 labels, and fix any label you disagree with in `data/labeled_jobs.csv` (private, git-ignored).
 - [ ] Confirm `data/resume.pdf` is your current resume. If it is not, replace it and re-run the eval.
 - [ ] Decide whether to add the 31 postings from the separate labeled file to `data/Job_Ledger.csv`. They are not in the ledger yet, so the eval does not score them.
 - [ ] Decide whether to commit the eval changes. The repo is public, and the labels file contains LinkedIn links and company names.
