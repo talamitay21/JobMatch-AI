@@ -5,7 +5,7 @@ export PYTHONPATH := .
 
 setup:
 	python3 -m venv .venv
-	$(PYTHON) -m pip install -r requirements.txt
+	$(PYTHON) -m pip install -r requirements-dev.txt
 	ollama pull llama3.1:8b
 	ollama pull nomic-embed-text
 	@test -f .env || cp .env.example .env
